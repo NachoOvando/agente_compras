@@ -26,7 +26,7 @@ engine/          motor RAG (lógica de negocio, testeable sin servidor)
 api/index.py     FastAPI — solo routing, delega a engine/
 shared/          app-config.json: producto y preguntas demo (fuente única Python+TS)
 scripts/         build_index.py — único script: indexa fichas, BOM (export SAP) y políticas
-data/source/     cerco de información: Cerco_informacion.pdf, BOM _ CRONOS-N04.xlsx (SAP), stock.json, politicas_inventario.xlsx, contexto_negocio.md (reales) + curva_talles.json (normal, media 42 / desvío 2,5, del repo de planificación)
+data/source/     cerco de información: Cerco_informacion.pdf, BOM _ CRONOS-N04.xlsx (SAP), stock.json, politicas_inventario.xlsx, contexto_negocio.md (reales) + contactos_proveedores.json (FICTICIO, de prueba) + curva_talles.json (normal, media 42 / desvío 2,5, del repo de planificación)
 data/index/      índice generado (chunks/embeddings/bom.json/politicas.json) — no editar a mano
 src/             frontend Next.js: src/app/, src/components/, src/lib/
 tests/           pytest del motor

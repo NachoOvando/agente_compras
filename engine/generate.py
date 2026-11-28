@@ -53,8 +53,10 @@ def rag_answer(question: str, stock_overrides: dict[str, float] | None = None,
     politicas = context.load_politicas()
     curva_talles = context.load_curva_talles()
     contexto_negocio = context.load_contexto_negocio()
+    contactos = context.load_contactos_proveedores()
     full_context = context.build_context(
-        retrieved, bom, stock, politicas, curva_talles, contexto_negocio
+        retrieved, bom, stock, politicas, curva_talles, contexto_negocio,
+        contactos=contactos,
     )
 
     # GENERATE

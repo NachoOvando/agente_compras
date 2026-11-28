@@ -23,6 +23,7 @@ STOCK_JSON_PATH = DATA_SOURCE_DIR / "stock.json"
 CURVA_TALLES_JSON_PATH = DATA_SOURCE_DIR / "curva_talles.json"
 POLITICAS_XLSX_PATH = DATA_SOURCE_DIR / "politicas_inventario.xlsx"
 CONTEXTO_NEGOCIO_PATH = DATA_SOURCE_DIR / "contexto_negocio.md"
+CONTACTOS_PROVEEDORES_JSON_PATH = DATA_SOURCE_DIR / "contactos_proveedores.json"
 
 CHUNKS_JSON_PATH = DATA_INDEX_DIR / "chunks.json"
 EMBEDDINGS_NPY_PATH = DATA_INDEX_DIR / "embeddings.npy"

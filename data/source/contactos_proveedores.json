@@ -1,0 +1,26 @@
+{
+  "_nota": "DATOS DE PRUEBA, FICTICIOS. Los mails usan el dominio reservado example.com (no reciben correo) y los teléfonos empiezan con 0 (no son asignables). Reemplazar por los contactos reales antes de usar el sistema en serio.",
+  "proveedores": [
+    {
+      "proveedor": "POLIRESINAS SAN LUIS S.A.",
+      "insumo": "Conjunto Sistema PU",
+      "area": "Ventas / Atención a clientes industriales",
+      "mail": "ventas@poliresinas-sanluis.example.com",
+      "telefono": "+54 11 0000-0101"
+    },
+    {
+      "proveedor": "FLECKSTEEL IND. ART. METALICOS LTDA",
+      "insumo": "Puntera de Acero 59 Normal",
+      "area": "Comercio exterior / Exportaciones",
+      "mail": "exportaciones@flecksteel.example.com",
+      "telefono": "+54 11 0000-0102"
+    },
+    {
+      "proveedor": "PAPEL PACK ENVASES SRL",
+      "insumo": "Caja de empaque",
+      "area": "Ventas / Pedidos personalizados",
+      "mail": "pedidos@papelpack-envases.example.com",
+      "telefono": "+54 11 0000-0103"
+    }
+  ]
+}

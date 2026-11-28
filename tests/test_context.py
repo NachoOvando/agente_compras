@@ -216,3 +216,29 @@ def test_format_bom_insumo_fijo_no_afectado_por_conviven_con_variable():
     ]
     out = context.format_bom(bom)
     assert "INS-001 | Puntera de acero | par | 1.0 | SI" in out
+
+
+def _ctx(**kw):
+    return context.build_context(
+        [], context.load_bom(), context.load_stock(), context.load_politicas(),
+        context.load_curva_talles(), context.load_contexto_negocio(), **kw,
+    )
+
+
+def test_build_context_incluye_contactos_si_se_pasan():
+    contactos = [{"proveedor": "ACME", "insumo": "X", "area": "Ventas",
+                  "mail": "a@example.com", "telefono": "+54 11 0000-0000"}]
+    ctx = _ctx(contactos=contactos)
+    assert "=== CONTACTOS DE PROVEEDORES ===" in ctx
+    assert "a@example.com" in ctx
+
+
+def test_build_context_sin_contactos_no_agrega_la_seccion():
+    assert "CONTACTOS" not in _ctx()
+
+
+def test_contactos_proveedores_del_repo_son_ficticios_y_cubren_las_3_fichas():
+    context.load_contactos_proveedores.cache_clear()
+    contactos = context.load_contactos_proveedores()
+    assert len(contactos) == 3
+    assert all(c["mail"].endswith(".example.com") for c in contactos)

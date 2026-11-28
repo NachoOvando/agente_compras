@@ -55,6 +55,32 @@ def load_curva_talles() -> dict:
 
 
 @lru_cache(maxsize=1)
+def load_contactos_proveedores() -> list[dict]:
+    """Contactos (mail/teléfono) de los proveedores. Fuente opcional: las
+    fichas del PDF traen el contacto sin completar ("[mail] / [telefono]"),
+    así que se versiona aparte en data/source/. Si el archivo no existe se
+    devuelve lista vacía y el contexto sale sin esa sección."""
+    if not config.CONTACTOS_PROVEEDORES_JSON_PATH.exists():
+        return []
+    with open(config.CONTACTOS_PROVEEDORES_JSON_PATH, encoding="utf-8") as f:
+        return json.load(f)["proveedores"]
+
+
+def format_contactos_proveedores(contactos: list[dict]) -> str:
+    """Contactos como texto plano, una línea por proveedor."""
+    lineas = [
+        "Contactos de proveedores (reemplazan al campo 'Contacto: [mail] / "
+        "[telefono]' de las fichas, que está sin completar):"
+    ]
+    for c in contactos:
+        lineas.append(
+            f"- {c['proveedor']} (insumo: {c['insumo']}; área: {c['area']}) | "
+            f"mail: {c['mail']} | teléfono: {c['telefono']}"
+        )
+    return "\n".join(lineas)
+
+
+@lru_cache(maxsize=1)
 def _load_stock_file() -> dict:
     if not config.STOCK_JSON_PATH.exists():
         raise FileNotFoundError(
@@ -218,10 +244,16 @@ def format_stock(stock: dict) -> str:
 def build_context(
     retrieved: list[dict], bom: list[dict], stock: dict, politicas: list[dict],
     curva_talles: dict, contexto_negocio: str,
+    contactos: list[dict] | None = None,
 ) -> str:
     """Concatena fichas recuperadas + BOM + stock + políticas + curva de
     talles + contexto de negocio en un único contexto."""
     fichas = "\n\n".join(res["chunk"] for res in retrieved)
+    seccion_contactos = (
+        "\n\n=== CONTACTOS DE PROVEEDORES ===\n"
+        f"{format_contactos_proveedores(contactos)}"
+        if contactos else ""
+    )
     return (
         "=== CONTEXTO DEL NEGOCIO ===\n"
         f"{contexto_negocio}\n\n"
@@ -235,4 +267,5 @@ def build_context(
         f"{format_politicas(politicas)}\n\n"
         "=== CURVA NORMAL DE TALLES ===\n"
         f"{format_curva_talles(curva_talles)}"
+        f"{seccion_contactos}"
     )
