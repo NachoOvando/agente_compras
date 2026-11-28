@@ -1,26 +1,29 @@
 {
-  "_nota": "DATOS DE PRUEBA, FICTICIOS. Los mails usan el dominio reservado example.com (no reciben correo) y los teléfonos empiezan con 0 (no son asignables). Reemplazar por los contactos reales antes de usar el sistema en serio.",
+  "_nota": "DATOS DE PRUEBA, FICTICIOS. Los mails usan el dominio reservado example.com (no reciben correo), los teléfonos empiezan con 0 (no son asignables) y las direcciones usan calles y números inventados. Reemplazar por los contactos reales antes de usar el sistema en serio.",
   "proveedores": [
     {
       "proveedor": "POLIRESINAS SAN LUIS S.A.",
       "insumo": "Conjunto Sistema PU",
       "area": "Ventas / Atención a clientes industriales",
       "mail": "ventas@poliresinas-sanluis.example.com",
-      "telefono": "+54 11 0000-0101"
+      "telefono": "+54 11 0000-0101",
+      "direccion": "Av. Ficticia 1234, Parque Industrial de Prueba, Villa Mercedes, San Luis, Argentina"
     },
     {
       "proveedor": "FLECKSTEEL IND. ART. METALICOS LTDA",
       "insumo": "Puntera de Acero 59 Normal",
       "area": "Comercio exterior / Exportaciones",
       "mail": "exportaciones@flecksteel.example.com",
-      "telefono": "+54 11 0000-0102"
+      "telefono": "+54 11 0000-0102",
+      "direccion": "Rua Exemplo 567, Distrito Industrial de Teste, Joinville, SC, Brasil"
     },
     {
       "proveedor": "PAPEL PACK ENVASES SRL",
       "insumo": "Caja de empaque",
       "area": "Ventas / Pedidos personalizados",
       "mail": "pedidos@papelpack-envases.example.com",
-      "telefono": "+54 11 0000-0103"
+      "telefono": "+54 11 0000-0103",
+      "direccion": "Calle Inexistente 890, Zona Industrial de Prueba, Pilar, Buenos Aires, Argentina"
     }
   ]
 }

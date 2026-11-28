@@ -227,10 +227,12 @@ def _ctx(**kw):
 
 def test_build_context_incluye_contactos_si_se_pasan():
     contactos = [{"proveedor": "ACME", "insumo": "X", "area": "Ventas",
-                  "mail": "a@example.com", "telefono": "+54 11 0000-0000"}]
+                  "mail": "a@example.com", "telefono": "+54 11 0000-0000",
+                  "direccion": "Av. Ficticia 1, Ciudad"}]
     ctx = _ctx(contactos=contactos)
     assert "=== CONTACTOS DE PROVEEDORES ===" in ctx
     assert "a@example.com" in ctx
+    assert "Av. Ficticia 1, Ciudad" in ctx
 
 
 def test_build_context_sin_contactos_no_agrega_la_seccion():
@@ -242,3 +244,4 @@ def test_contactos_proveedores_del_repo_son_ficticios_y_cubren_las_3_fichas():
     contactos = context.load_contactos_proveedores()
     assert len(contactos) == 3
     assert all(c["mail"].endswith(".example.com") for c in contactos)
+    assert all(c["direccion"] for c in contactos)

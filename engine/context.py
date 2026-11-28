@@ -69,13 +69,14 @@ def load_contactos_proveedores() -> list[dict]:
 def format_contactos_proveedores(contactos: list[dict]) -> str:
     """Contactos como texto plano, una línea por proveedor."""
     lineas = [
-        "Contactos de proveedores (reemplazan al campo 'Contacto: [mail] / "
+        "Contactos de proveedores (mail, teléfono y dirección; reemplazan al campo 'Contacto: [mail] / "
         "[telefono]' de las fichas, que está sin completar):"
     ]
     for c in contactos:
         lineas.append(
             f"- {c['proveedor']} (insumo: {c['insumo']}; área: {c['area']}) | "
-            f"mail: {c['mail']} | teléfono: {c['telefono']}"
+            f"mail: {c['mail']} | teléfono: {c['telefono']} | "
+            f"dirección: {c['direccion']}"
         )
     return "\n".join(lineas)
 
