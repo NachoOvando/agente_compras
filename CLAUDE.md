@@ -88,6 +88,12 @@ En particular `SPEC_asistente_compras.md` (brief completo) y
   Cuando el usuario pide una cantidad de pares sin desglose por talle, el
   asistente pregunta si aplicar la curva normal o un talle puntual (regla 6
   de `engine/prompts.py`) antes de calcular, en vez de promediar.
+- **Mobile-first**: en celular la app ocupa la pantalla completa (`h-dvh`), el
+  stock se abre como bottom sheet (`StockSheet.tsx`, `<dialog>` nativo) con
+  badge de insumos bajo mínimo, las preguntas de ejemplo van en el estado
+  vacío del chat, el input es un textarea de 16px (sin zoom en iOS) y las
+  tablas parten el texto para entrar en el ancho. Colores de Tailwind con
+  `color-mix` (`tailwind.config.ts`) para que funcionen los `/opacidad`.
 - Chat con render de markdown (`react-markdown` + `remark-gfm` en
   `MessageBubble.tsx`) — el modelo ya devolvía negrita/listas, ahora se ven.
 - **Cálculo de necesidad de insumos vía function calling** (`engine/tools.py`):

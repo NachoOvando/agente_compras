@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
@@ -15,6 +15,18 @@ export const metadata: Metadata = {
     'Asistente conversacional (LLM + RAG) para prioridades de compra de insumos críticos.',
 };
 
+// viewport-fit=cover habilita env(safe-area-inset-*) para el notch y la barra
+// de gestos del celular. No se bloquea el zoom (accesibilidad).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#111a2c' },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -22,7 +34,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" className={plusJakartaSans.variable}>
-      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+      <body className="h-dvh overflow-hidden bg-background font-sans text-foreground antialiased">
         {children}
       </body>
     </html>

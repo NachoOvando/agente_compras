@@ -49,6 +49,40 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+}
+
+/* Sombra en el borde de las tablas cuando hay contenido fuera de vista
+   (scroll shadows: los degradados "local" tapan la sombra en los extremos). */
+.table-scroll {
+  background:
+    linear-gradient(to right, var(--color-card) 30%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--color-card) 30%, transparent) right / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right / 12px 100% no-repeat scroll,
+    var(--color-card);
+}
+
+/* Panel de stock como bottom sheet en celular (<dialog> nativo). */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet[open] {
+  animation: sheet-in 200ms ease-out;
 }
 
 /* Respeta la preferencia de reducir movimiento del sistema. */

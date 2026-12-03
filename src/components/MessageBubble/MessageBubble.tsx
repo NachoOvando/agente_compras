@@ -57,12 +57,14 @@ const markdownComponents = {
     <code className="rounded bg-border/60 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
   ),
   table: ({ children }: { children?: ReactNode }) => (
-    <div className="mb-2 overflow-x-auto rounded-lg border border-border bg-card last:mb-0">
-      <table className="w-full min-w-max border-collapse text-sm">{children}</table>
+    <div className="table-scroll -mx-1 mb-2 overflow-x-auto overscroll-x-contain rounded-lg border border-border last:mb-0 sm:mx-0">
+      {/* En celular el texto de las celdas se parte en líneas para que la
+          tabla entre en el ancho; los números y badges no se parten. */}
+      <table className="w-full border-collapse text-[0.8125rem] sm:min-w-max sm:text-sm">{children}</table>
     </div>
   ),
   thead: ({ children }: { children?: ReactNode }) => (
-    <thead className="bg-border/40 text-xs uppercase tracking-wide text-muted-foreground">
+    <thead className="bg-border/40 text-xs text-muted-foreground sm:uppercase sm:tracking-wide">
       {children}
     </thead>
   ),
@@ -70,7 +72,7 @@ const markdownComponents = {
     <tr className="border-t border-border first:border-t-0 even:bg-muted/40">{children}</tr>
   ),
   th: ({ children }: { children?: ReactNode }) => (
-    <th className="whitespace-nowrap px-3 py-2 text-left font-semibold">{children}</th>
+    <th className="px-2 py-2 text-left align-bottom font-semibold sm:whitespace-nowrap sm:px-3">{children}</th>
   ),
   td: ({ children }: { children?: ReactNode }) => {
     const texto = nodeToText(children).trim();
@@ -81,8 +83,8 @@ const markdownComponents = {
           ? 'bg-success/15 text-success'
           : 'bg-destructive/15 text-destructive';
       return (
-        <td className="px-3 py-2">
-          <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${clases}`}>
+        <td className="px-2 py-2 sm:px-3">
+          <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${clases}`}>
             {texto}
           </span>
         </td>
@@ -90,7 +92,7 @@ const markdownComponents = {
     }
     const esNumero = /^[\d.,]+(\s\S+)?$/.test(texto);
     return (
-      <td className={`px-3 py-2 ${esNumero ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>
+      <td className={`px-2 py-2 sm:px-3 ${esNumero ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>
         {children}
       </td>
     );
@@ -103,7 +105,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   if (isUser) {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-on-primary">
+        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-[0.9375rem] leading-relaxed text-on-primary sm:text-sm">
           {message.content}
         </div>
       </div>
@@ -113,7 +115,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
   if (message.isError) {
     return (
       <div className="flex justify-start">
-        <div className="flex max-w-[85%] items-start gap-2 rounded-2xl rounded-bl-sm border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+        <div className="flex max-w-full items-start gap-2 rounded-2xl sm:max-w-[85%] rounded-bl-sm border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
           <WarningCircle size={18} weight="regular" className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{message.content}</span>
         </div>
@@ -123,7 +125,8 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
 
   return (
     <div className="flex justify-start">
-      <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm text-foreground">
+      {/* En celular la respuesta usa todo el ancho: las tablas no entran al 85%. */}
+      <div className="min-w-0 max-w-full break-words rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-foreground sm:max-w-[85%] sm:px-4 sm:text-sm">
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
           {message.content}
         </ReactMarkdown>
