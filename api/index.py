@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+import openai
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -46,8 +47,11 @@ class AskRequest(BaseModel):
     )
 
 
-def _error(status: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"error": message, "code": code})
+def _error(status: int, code: str, message: str,
+           retry_after: int | None = None) -> JSONResponse:
+    headers = {"Retry-After": str(retry_after)} if retry_after else None
+    return JSONResponse(status_code=status, content={"error": message, "code": code},
+                        headers=headers)
 
 
 @app.get("/api/py/health")
@@ -79,6 +83,17 @@ def ask(body: AskRequest):
         # Índice o datos del cerco no generados todavía
         logger.warning("Índice/datos no encontrados: %s", exc)
         return _error(500, "INDEX_NOT_FOUND", str(exc))
+    except openai.RateLimitError:
+        # Cuota de OpenAI agotada aun después de los reintentos del SDK
+        # (muchas consultas a la vez): el cliente puede reintentar.
+        logger.warning("OpenAI rate limit tras reintentos")
+        return _error(429, "UPSTREAM_BUSY",
+                      "Hay muchas consultas en este momento. Esperá unos "
+                      "segundos y reintentá.", retry_after=10)
+    except openai.APITimeoutError:
+        logger.warning("OpenAI timeout tras reintentos")
+        return _error(504, "UPSTREAM_TIMEOUT",
+                      "La consulta tardó demasiado. Reintentá en unos segundos.")
     except ValueError as exc:
         # API key faltante o pregunta inválida
         logger.warning("Solicitud inválida: %s", exc)

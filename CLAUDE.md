@@ -94,6 +94,12 @@ En particular `SPEC_asistente_compras.md` (brief completo) y
   vacío del chat, el input es un textarea de 16px (sin zoom en iOS) y las
   tablas parten el texto para entrar en el ancho. Colores de Tailwind con
   `color-mix` (`tailwind.config.ts`) para que funcionen los `/opacidad`.
+- **Varias consultas a la vez**: cliente de OpenAI único por proceso (pool de
+  conexiones), timeout de 15 s y 2 reintentos con espera exponencial ante
+  429/5xx (`engine/config.py`); errores de saturación → 429/504 con mensaje
+  claro y botón Reintentar en el chat. Probado con 100 consultas simultáneas
+  contra un OpenAI simulado con 25 % de 429: 99 OK. Sin límite por IP (decisión
+  explícita).
 - Chat con render de markdown (`react-markdown` + `remark-gfm` en
   `MessageBubble.tsx`) — el modelo ya devolvía negrita/listas, ahora se ven.
 - **Cálculo de necesidad de insumos vía function calling** (`engine/tools.py`):

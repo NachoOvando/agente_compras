@@ -1,4 +1,4 @@
-import { WarningCircle } from '@phosphor-icons/react/dist/ssr';
+import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react/dist/ssr';
 import { isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -6,6 +6,8 @@ import type { ChatMessage } from '@/lib/types';
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  /** Solo en mensajes de error reintentables. */
+  onRetry?: () => void;
 }
 
 function nodeToText(node: ReactNode): string {
@@ -99,7 +101,7 @@ const markdownComponents = {
   },
 };
 
-export default function MessageBubble({ message }: MessageBubbleProps) {
+export default function MessageBubble({ message, onRetry }: MessageBubbleProps) {
   const isUser = message.role === 'user';
 
   if (isUser) {
@@ -117,7 +119,19 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       <div className="flex justify-start">
         <div className="flex max-w-full items-start gap-2 rounded-2xl sm:max-w-[85%] rounded-bl-sm border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
           <WarningCircle size={18} weight="regular" className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{message.content}</span>
+          <div className="flex flex-col items-start gap-2">
+            <span>{message.content}</span>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-destructive/40 px-3 text-sm font-medium transition-colors duration-200 hover:bg-destructive/10 sm:min-h-9"
+              >
+                <ArrowClockwise size={16} weight="bold" aria-hidden="true" />
+                Reintentar
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );

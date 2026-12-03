@@ -20,6 +20,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   isError?: boolean;
+  /** Pregunta que originó el error, para poder reintentarla. */
+  retryQuestion?: string;
 }
 
 export interface HistoryTurn {

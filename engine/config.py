@@ -6,6 +6,7 @@ según la sección 10 del spec: cambiar de modelo debe ser tocar una sola línea
 
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -84,8 +85,26 @@ def get_api_key() -> str:
     return api_key
 
 
+# Llamadas a OpenAI bajo carga: cada intento corta a los OPENAI_TIMEOUT_S y,
+# ante 429/5xx/timeout, el SDK reintenta con espera exponencial (respeta el
+# Retry-After de OpenAI). El total tiene que entrar en el maxDuration de la
+# función en vercel.json (60 s): embedding + hasta 2 chat completions.
+OPENAI_TIMEOUT_S = 15.0
+OPENAI_MAX_RETRIES = 2
+
+
+@lru_cache(maxsize=1)
 def get_openai_client():
-    """Crea el cliente de OpenAI validando primero la API key."""
+    """Cliente de OpenAI único por proceso (valida primero la API key).
+
+    Reutilizarlo mantiene abierto el pool de conexiones HTTP entre consultas
+    (sin handshake TLS por pregunta); el cliente es thread-safe, así que lo
+    comparten los requests concurrentes que FastAPI atiende en su threadpool.
+    """
     from openai import OpenAI
 
-    return OpenAI(api_key=get_api_key())
+    return OpenAI(
+        api_key=get_api_key(),
+        timeout=OPENAI_TIMEOUT_S,
+        max_retries=OPENAI_MAX_RETRIES,
+    )

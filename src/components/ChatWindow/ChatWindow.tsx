@@ -11,6 +11,7 @@ interface ChatWindowProps {
   messages: ChatMessage[];
   loading: boolean;
   onSend: (question: string) => void;
+  onRetry: (indiceError: number) => void;
   sampleQuestions: string[];
 }
 
@@ -21,6 +22,7 @@ export default function ChatWindow({
   messages,
   loading,
   onSend,
+  onRetry,
   sampleQuestions,
 }: ChatWindowProps) {
   const [input, setInput] = useState('');
@@ -75,7 +77,15 @@ export default function ChatWindow({
           </div>
         )}
         {messages.map((msg, i) => (
-          <MessageBubble key={i} message={msg} />
+          <MessageBubble
+            key={i}
+            message={msg}
+            onRetry={
+              msg.isError && msg.retryQuestion && !loading
+                ? () => onRetry(i)
+                : undefined
+            }
+          />
         ))}
         {loading && (
           <div className="flex justify-start">

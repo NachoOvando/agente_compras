@@ -142,3 +142,47 @@ def test_ask_error_inesperado_da_502_sin_filtrar_detalles(monkeypatch):
     assert body["code"] == "UPSTREAM_ERROR"
     # El mensaje interno NUNCA llega al cliente (regla de seguridad)
     assert "detalle-interno-secreto-xyz" not in str(body)
+
+
+def _req():
+    import httpx
+    return httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+
+
+def test_ask_rate_limit_de_openai_da_429_con_retry_after(monkeypatch):
+    import httpx
+    import openai
+
+    def falla(q, stock_overrides=None, history=None):
+        raise openai.RateLimitError(
+            "rate limit", response=httpx.Response(429, request=_req()), body=None
+        )
+    monkeypatch.setattr(api_index, "rag_answer", falla)
+    r = client.post("/api/py/ask", json={"question": "pregunta"})
+    assert r.status_code == 429
+    assert r.json()["code"] == "UPSTREAM_BUSY"
+    assert r.headers["retry-after"] == "10"
+
+
+def test_ask_timeout_de_openai_da_504(monkeypatch):
+    import openai
+
+    def falla(q, stock_overrides=None, history=None):
+        raise openai.APITimeoutError(request=_req())
+    monkeypatch.setattr(api_index, "rag_answer", falla)
+    r = client.post("/api/py/ask", json={"question": "pregunta"})
+    assert r.status_code == 504
+    assert r.json()["code"] == "UPSTREAM_TIMEOUT"
+
+
+def test_cliente_openai_se_reutiliza_y_tiene_timeout(monkeypatch):
+    from engine import config
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    config.get_openai_client.cache_clear()
+    try:
+        c1 = config.get_openai_client()
+        assert c1 is config.get_openai_client()
+        assert c1.timeout == config.OPENAI_TIMEOUT_S
+        assert c1.max_retries == config.OPENAI_MAX_RETRIES
+    finally:
+        config.get_openai_client.cache_clear()

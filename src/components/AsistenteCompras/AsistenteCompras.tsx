@@ -37,18 +37,18 @@ export default function AsistenteCompras() {
     [stock, overrides],
   );
 
-  const handleSend = useCallback(
-    async (question: string) => {
+  const send = useCallback(
+    async (question: string, base: ChatMessage[]) => {
       if (loading) return;
       // Historial ANTES de agregar la pregunta nueva (que va aparte, como
       // `question`) — solo turnos válidos, sin errores, con tope al igual
       // que el server.
-      const history: HistoryTurn[] = messages
+      const history: HistoryTurn[] = base
         .filter((m) => !m.isError)
         .slice(-MAX_HISTORY_MESSAGES)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      setMessages((prev) => [...prev, { role: 'user', content: question }]);
+      setMessages([...base, { role: 'user', content: question }]);
       setLoading(true);
       try {
         const hasOverrides = Object.keys(overrides).length > 0;
@@ -69,13 +69,30 @@ export default function AsistenteCompras() {
             content:
               err instanceof Error ? err.message : 'Error inesperado.',
             isError: true,
+            retryQuestion: question,
           },
         ]);
       } finally {
         setLoading(false);
       }
     },
-    [loading, overrides, messages],
+    [loading, overrides],
+  );
+
+  const handleSend = useCallback(
+    (question: string) => send(question, messages),
+    [send, messages],
+  );
+
+  // Reintento: saca el error y la pregunta que lo causó, y la vuelve a enviar
+  // con el mismo historial que tenía.
+  const handleRetry = useCallback(
+    (indiceError: number) => {
+      const error = messages[indiceError];
+      if (!error?.retryQuestion) return;
+      send(error.retryQuestion, messages.slice(0, indiceError - 1));
+    },
+    [send, messages],
   );
 
   const stockPanelProps = {
@@ -150,6 +167,7 @@ export default function AsistenteCompras() {
           <ChatWindow
             messages={messages}
             onSend={handleSend}
+            onRetry={handleRetry}
             loading={loading}
             sampleQuestions={appConfig.preguntasDemo}
           />

@@ -57,9 +57,13 @@ npm run typecheck                  # tsc --noEmit
    `api/index.py` se deploya automáticamente como serverless function Python.
    Vercel instala **solo el `requirements.txt` de la raíz** (runtime lean);
    `requirements-dev.txt` es exclusivamente local y Vercel nunca lo lee.
-   `vercel.json` sube el timeout de esa función a 30s (default: 10s en plan
-   Hobby), porque `/api/py/ask` encadena dos llamadas a OpenAI (embedding +
-   chat completion) más el cold start de cargar `embeddings.npy`.
+   `vercel.json` sube el timeout de esa función a 60s (default: 10s en plan
+   Hobby), porque `/api/py/ask` encadena varias llamadas a OpenAI (embedding +
+   hasta 2 chat completions) y, bajo carga, el cliente de OpenAI reintenta con
+   espera exponencial ante 429/timeout (`OPENAI_TIMEOUT_S` y
+   `OPENAI_MAX_RETRIES` en `engine/config.py`). Si aun así OpenAI sigue
+   saturado, la API responde 429 `UPSTREAM_BUSY` o 504 `UPSTREAM_TIMEOUT` y el
+   chat muestra el mensaje con un botón **Reintentar**.
 3. Configurar la Environment Variable `OPENAI_API_KEY` en el proyecto
    (Settings → Environment Variables). Nunca commitearla.
 4. Deploy. Verificar `https://<proyecto>.vercel.app/api/py/health`.
