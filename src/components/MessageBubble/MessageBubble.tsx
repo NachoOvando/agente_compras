@@ -2,6 +2,7 @@ import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react/dist/ssr';
 import { isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import type { Element, ElementContent, Root } from 'hast';
 import type { ChatMessage } from '@/lib/types';
 
 interface MessageBubbleProps {
@@ -23,6 +24,45 @@ function estadoDeCelda(texto: string): 'ok' | 'mal' | null {
   if (/^(sí|si|alcanza|suficiente|ok)$/.test(t)) return 'ok';
   if (/^(no|no alcanza|falta|insuficiente)$/.test(t)) return 'mal';
   return null;
+}
+
+function hastText(node: ElementContent): string {
+  if (node.type === 'text') return node.value;
+  if (node.type === 'element') return node.children.map(hastText).join('');
+  return '';
+}
+
+function hijos(node: Element, tag: string): Element[] {
+  return node.children.filter(
+    (c): c is Element => c.type === 'element' && c.tagName === tag,
+  );
+}
+
+// Plugin rehype: copia el encabezado de cada columna a sus celdas
+// (data-label). En celular la tabla se muestra como tarjetas, una por fila, y
+// cada celda se rotula con ::before { content: attr(data-label) }.
+function rehypeRotularCeldas() {
+  const recorrer = (node: Root | Element) => {
+    for (const hijo of node.children) {
+      if (hijo.type !== 'element') continue;
+      if (hijo.tagName === 'table') {
+        const thead = hijos(hijo, 'thead')[0];
+        const encabezados = thead
+          ? hijos(hijos(thead, 'tr')[0] ?? thead, 'th').map((th) => hastText(th).trim())
+          : [];
+        for (const tbody of hijos(hijo, 'tbody')) {
+          for (const tr of hijos(tbody, 'tr')) {
+            hijos(tr, 'td').forEach((td, i) => {
+              if (encabezados[i]) td.properties = { ...td.properties, dataLabel: encabezados[i] };
+            });
+          }
+        }
+      } else {
+        recorrer(hijo);
+      }
+    }
+  };
+  return (tree: Root) => recorrer(tree);
 }
 
 // Mapeo de elementos markdown a los tokens de color/espaciado del proyecto,
@@ -59,10 +99,11 @@ const markdownComponents = {
     <code className="rounded bg-border/60 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
   ),
   table: ({ children }: { children?: ReactNode }) => (
-    <div className="table-scroll -mx-1 mb-2 overflow-x-auto overscroll-x-contain rounded-lg border border-border last:mb-0 sm:mx-0">
-      {/* En celular el texto de las celdas se parte en líneas para que la
-          tabla entre en el ancho; los números y badges no se parten. */}
-      <table className="w-full border-collapse text-[0.8125rem] sm:min-w-max sm:text-sm">{children}</table>
+    <div className="table-scroll md-table -mx-1 mb-2 overflow-x-auto overscroll-x-contain rounded-lg border border-border last:mb-0 sm:mx-0">
+      {/* El texto de las celdas se parte en líneas para que la tabla entre en
+          la burbuja; los números y badges no se parten. Si aun así no entra,
+          scrollea con sombra en el borde (.table-scroll). */}
+      <table className="w-full border-collapse text-[0.8125rem] sm:text-sm">{children}</table>
     </div>
   ),
   thead: ({ children }: { children?: ReactNode }) => (
@@ -71,12 +112,13 @@ const markdownComponents = {
     </thead>
   ),
   tr: ({ children }: { children?: ReactNode }) => (
-    <tr className="border-t border-border first:border-t-0 even:bg-muted/40">{children}</tr>
+    <tr className="border-t border-border first:border-t-0 sm:even:bg-muted/40">{children}</tr>
   ),
   th: ({ children }: { children?: ReactNode }) => (
-    <th className="px-2 py-2 text-left align-bottom font-semibold sm:whitespace-nowrap sm:px-3">{children}</th>
+    <th className="px-2 py-2 text-left align-bottom font-semibold sm:px-3">{children}</th>
   ),
-  td: ({ children }: { children?: ReactNode }) => {
+  td: ({ children, ...props }: { children?: ReactNode; 'data-label'?: string }) => {
+    const label = props['data-label'];
     const texto = nodeToText(children).trim();
     const estado = estadoDeCelda(texto);
     if (estado) {
@@ -85,7 +127,7 @@ const markdownComponents = {
           ? 'bg-success/15 text-success'
           : 'bg-destructive/15 text-destructive';
       return (
-        <td className="px-2 py-2 sm:px-3">
+        <td data-label={label} className="px-2 py-2 sm:px-3">
           <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${clases}`}>
             {texto}
           </span>
@@ -94,7 +136,9 @@ const markdownComponents = {
     }
     const esNumero = /^[\d.,]+(\s\S+)?$/.test(texto);
     return (
-      <td className={`px-2 py-2 sm:px-3 ${esNumero ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>
+      <td
+        data-label={label}
+        className={`px-2 py-2 sm:px-3 ${esNumero ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>
         {children}
       </td>
     );
@@ -141,7 +185,11 @@ export default function MessageBubble({ message, onRetry }: MessageBubbleProps) 
     <div className="flex justify-start">
       {/* En celular la respuesta usa todo el ancho: las tablas no entran al 85%. */}
       <div className="min-w-0 max-w-full break-words rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-foreground sm:max-w-[85%] sm:px-4 sm:text-sm">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRotularCeldas]}
+          components={markdownComponents}
+        >
           {message.content}
         </ReactMarkdown>
       </div>

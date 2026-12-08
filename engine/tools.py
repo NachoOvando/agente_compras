@@ -10,9 +10,17 @@ multiplicar (1000 pares → 497.337 g → "× 1000" → 497.337.000 g), concluye
 que faltaba stock cuando en realidad sobraba 20 veces.
 """
 
+import math
+
 from engine import config, context
 
 NOMBRE_CALCULAR = "calcular_necesidad_insumos"
+NOMBRE_PRIORIDADES = "evaluar_prioridades_compra"
+
+# Misma convención que el repo de planificación (planificacion/insumos/politicas.py).
+DIAS_POR_MES = 30
+# Unidades que se compran enteras: la cantidad sugerida se redondea hacia arriba.
+UNIDADES_DISCRETAS = {"par", "unidad", "u", "un"}
 
 TOOLS_SPEC = [
     {
@@ -58,7 +66,24 @@ TOOLS_SPEC = [
                 "required": ["cantidad_pares"],
             },
         },
-    }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": NOMBRE_PRIORIDADES,
+            "description": (
+                "Evalúa los insumos críticos con su política de inventario y "
+                "devuelve el orden de prioridad de compra, la cobertura en días "
+                "contra el lead time, el riesgo de quiebre y la cantidad sugerida "
+                "a pedir según la política (s,Q) o (R,S). Usala SIEMPRE que "
+                "pregunten qué insumo priorizar, qué o cuánto comprar o reponer, "
+                "o si hay riesgo de quedarse sin stock (sin una orden de N pares). "
+                "No hagas ninguna de estas cuentas vos mismo. Los campos "
+                "terminados en _txt ya vienen formateados: copialos tal cual."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
 ]
 
 
@@ -191,10 +216,146 @@ def calcular_necesidad_insumos(
     }
 
 
+def _redondear_pedido(cantidad: float, unidad: str) -> float:
+    """Cantidad a pedir: entera hacia arriba en unidades discretas (no se
+    compran 0,4 cajas) y entera en el resto (gramos, metros)."""
+    if cantidad <= 0:
+        return 0
+    if unidad.lower() in UNIDADES_DISCRETAS:
+        return math.ceil(cantidad - 1e-9)
+    return round(cantidad)
+
+
+def _evaluar_insumo(item: dict, politica: dict) -> dict:
+    """Situación de un insumo crítico frente a su política de inventario.
+
+    Definiciones de planificacion/insumos/politicas.py (repo de planificación):
+    - (s,Q) revisión continua: `rop` es el punto de pedido s y el lote es
+      Q = stock_maximo − rop (un mes de demanda). Se pide cuando stock < s; si
+      un solo lote no alcanza a superar s, se piden los lotes necesarios.
+    - (R,S) revisión periódica: `rop` es el nivel objetivo S y se pide
+      S − stock en cada revisión.
+    """
+    unidad = item["unidad"]
+    stock = float(item["stock_actual"])
+    nivel = float(politica["rop"])
+    demanda_diaria = float(politica["demanda_media_mensual"]) / DIAS_POR_MES
+    lead_time = float(politica["lead_time_dias"])
+    continua = "(s,Q)" in politica["politica"]
+
+    if continua:
+        lote = float(politica["stock_maximo"]) - nivel
+        lotes = math.ceil((nivel - stock) / lote) if stock < nivel and lote > 0 else 0
+        pedido = lotes * lote
+        criterio = (
+            f"política (s,Q): stock por debajo del punto de pedido → {lotes} lote(s) "
+            f"Q de {_fmt(lote, unidad)}" if lotes else
+            "política (s,Q): stock por encima del punto de pedido, no corresponde pedir"
+        )
+    else:
+        pedido = max(nivel - stock, 0)
+        criterio = (
+            "política (R,S): se pide hasta el nivel objetivo S (S − stock actual)"
+            if pedido > 0 else
+            "política (R,S): stock por encima del nivel objetivo, no corresponde pedir"
+        )
+    pedido = _redondear_pedido(pedido, unidad)
+
+    cobertura = stock / demanda_diaria if demanda_diaria > 0 else math.inf
+    margen = cobertura - lead_time
+    if pedido > 0 and margen < 0:
+        estado = "Riesgo de quiebre antes de la reposición"
+    elif pedido > 0:
+        estado = "Pedir ahora"
+    else:
+        estado = "Sin acción"
+
+    return {
+        "insumo": item["insumo"],
+        "unidad": unidad,
+        "politica": politica["politica"],
+        "nombre_nivel": "punto de pedido (ROP)" if continua else "nivel objetivo (S)",
+        "stock_actual": stock,
+        "nivel_politica": nivel,
+        "pct_del_nivel": round(stock / nivel * 100) if nivel else None,
+        "lead_time_dias": lead_time,
+        "cobertura_dias": round(cobertura, 1),
+        "margen_dias": round(margen, 1),
+        "requiere_pedido": pedido > 0,
+        "cantidad_sugerida": pedido,
+        "criterio_cantidad": criterio,
+        "estado": estado,
+        "stock_actual_txt": _fmt(stock, unidad),
+        "nivel_politica_txt": _fmt(_redondear_pedido(nivel, unidad), unidad),
+        "stock_vs_nivel_txt": (
+            f"{_fmt(stock)} / {_fmt(_redondear_pedido(nivel, unidad), unidad)} "
+            f"({round(stock / nivel * 100) if nivel else '—'}\u00a0%)"
+        ),
+        # Espacios no separables: "35 días" y "(LT 45)" no se parten en la tabla.
+        "cobertura_txt": f"{_fmt(round(cobertura))}\u00a0días (LT\u00a0{_fmt(lead_time)})",
+        "cantidad_sugerida_txt": _fmt(pedido, unidad) if pedido > 0 else "—",
+    }
+
+
+def evaluar_prioridades_compra(
+    stock_overrides: dict[str, float] | None = None,
+) -> dict:
+    """Orden de prioridad de compra de los insumos críticos, calculado en
+    Python para que el modelo solo lo redacte (antes el modelo restaba stock y
+    ROP por su cuenta, rotulaba la diferencia como "cantidad necesaria" y
+    concluía "¿alcanza? Sí" para insumos bajo el punto de pedido).
+
+    Orden: primero los que requieren pedido, de menor a mayor margen de
+    cobertura (días de stock − lead time); un margen negativo significa que el
+    stock se termina antes de que llegue un pedido hecho hoy. A igual margen,
+    primero el de mayor lead time.
+    """
+    stock = context.load_stock(stock_overrides)
+    politicas = {p["insumo"]: p for p in context.load_politicas()}
+
+    evaluados, sin_politica = [], []
+    for item in stock["items"]:
+        politica = politicas.get(item["insumo"])
+        if politica is None:
+            sin_politica.append(item["insumo"])
+            continue
+        evaluados.append(_evaluar_insumo(item, politica))
+
+    evaluados.sort(key=lambda e: (not e["requiere_pedido"], e["margen_dias"],
+                                  -e["lead_time_dias"]))
+    orden = 0
+    for e in evaluados:
+        if e["requiere_pedido"]:
+            orden += 1
+            e["prioridad"] = orden
+            e["prioridad_txt"] = str(orden)
+        else:
+            e["prioridad"] = None
+            e["prioridad_txt"] = "—"
+
+    resultado = {
+        "fecha_stock": stock["fecha_actualizacion"],
+        "criterio_orden": (
+            "primero los insumos que requieren pedido, ordenados por margen de "
+            "cobertura (días de stock − lead time), de menor a mayor"
+        ),
+        "supuestos": [
+            f"demanda diaria = demanda media mensual / {DIAS_POR_MES}",
+            "no se consideran pedidos en tránsito (no hay ese dato en el sistema)",
+        ],
+        "insumos": evaluados,
+    }
+    if sin_politica:
+        resultado["sin_politica"] = sin_politica
+    return resultado
+
+
 def ejecutar(nombre: str, argumentos: dict,
              stock_overrides: dict[str, float] | None = None) -> dict:
     """Despacha una tool call del LLM. Nunca lanza: los errores viajan como
     dato para que el modelo los pueda explicar en la respuesta."""
+    if nombre == NOMBRE_PRIORIDADES:
+        return evaluar_prioridades_compra(stock_overrides=stock_overrides)
     if nombre != NOMBRE_CALCULAR:
         return {"error": f"Herramienta desconocida: '{nombre}'."}
     return calcular_necesidad_insumos(

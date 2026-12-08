@@ -80,3 +80,12 @@ def test_system_prompt_responde_saludos_preguntando_que_insumo_controlar():
     assert "qué insumo le gustaría controlar hoy" in sp
     assert "STOCK ACTUAL" in sp
     assert "Un saludo no es un dato pedido" in sp
+
+
+def test_system_prompt_manda_prioridades_a_la_herramienta():
+    """Bug real: sin herramienta el modelo restaba ROP − stock y respondía
+    "¿alcanza? Sí" para insumos bajo el punto de pedido."""
+    sp = prompts.SYSTEM_PROMPT
+    assert "evaluar_prioridades_compra" in sp
+    assert "no restes stock contra el ROP" in sp
+    assert 'no pongas "¿Alcanza?" en una respuesta de prioridad' in sp

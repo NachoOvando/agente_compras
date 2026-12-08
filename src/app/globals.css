@@ -71,6 +71,63 @@
     var(--color-card);
 }
 
+/* Tablas de las respuestas en celular: cada fila es una tarjeta y cada
+   celda lleva su encabezado (data-label, puesto por rehypeRotularCeldas en
+   MessageBubble). Evita el scroll horizontal con 5+ columnas. */
+@media (max-width: 639px) {
+  .md-table {
+    overflow: visible;
+    border: 0;
+    background: none;
+    margin-inline: 0;
+  }
+
+  .md-table thead {
+    display: none;
+  }
+
+  .md-table table,
+  .md-table tbody {
+    display: block;
+  }
+
+  .md-table tr {
+    display: block;
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-card);
+  }
+
+  .md-table tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .md-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .md-table td + td {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .md-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-muted-foreground);
+  }
+}
+
 /* Panel de stock como bottom sheet en celular (<dialog> nativo). */
 @keyframes sheet-in {
   from {

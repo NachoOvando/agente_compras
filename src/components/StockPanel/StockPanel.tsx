@@ -1,6 +1,13 @@
 import { ArrowCounterClockwise, CheckCircle, Warning } from '@phosphor-icons/react/dist/ssr';
 import type { Stock } from '@/lib/types';
 
+// Pares y cajas se compran enteros: el nivel de la política (33.624,8) se
+// muestra redondeado hacia arriba, igual que lo usa evaluar_prioridades_compra.
+const UNIDADES_DISCRETAS = new Set(['par', 'unidad', 'u', 'un']);
+const formatoNivel = (valor: number, unidad: string) =>
+  (UNIDADES_DISCRETAS.has(unidad.toLowerCase()) ? Math.ceil(valor) : Math.round(valor))
+    .toLocaleString('es-AR');
+
 interface StockPanelProps {
   stock: Stock | null;
   error: string | null;
@@ -88,7 +95,7 @@ export default function StockPanel({
                       aria-label={`Stock actual de ${item.insumo}`}
                     />
                     <span className="text-sm tabular-nums text-muted-foreground lg:text-xs">
-                      {item.unidad} · mín. {item.stock_minimo}
+                      {item.unidad} · mín. {formatoNivel(item.stock_minimo, item.unidad)}
                     </span>
                   </div>
                 </li>

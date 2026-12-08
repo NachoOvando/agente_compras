@@ -41,7 +41,9 @@ docs/            architecture.md, api-reference.md, deployment.md, customization
 - **System prompt / reglas del cerco**: `engine/prompts.py`.
 - **Modelos, TOP_K, temperature, chunk size**: `engine/config.py`.
 - **Armado de contexto (BOM + stock + fichas + políticas + curva de talles + contexto de negocio)**: `engine/context.py`.
-- **Cálculo de necesidad de insumos (talle puntual o curva normal)**: `engine/tools.py` — function calling de OpenAI, el LLM nunca hace la cuenta, solo redacta el resultado exacto que devuelve Python.
+- **Cálculos (function calling, `engine/tools.py`)** — el LLM nunca hace la cuenta, solo redacta el resultado exacto que devuelve Python:
+  - `calcular_necesidad_insumos`: necesidad para una orden de N pares (talle puntual o curva normal).
+  - `evaluar_prioridades_compra`: orden de prioridad, cobertura vs. lead time y cantidad sugerida por política — (s,Q): lotes Q = stock_maximo − ROP; (R,S): S − stock, donde `rop` de `politicas.json` es el nivel objetivo S (definiciones de `planificacion/insumos/politicas.py` del repo de planificación).
 - **Insumos críticos actuales**: Conjunto Sistema PU — consumo variable por talle (T34–T50), fusión de 4 componentes SAP —, Puntera de acero y Caja de empaque. Mapeo SAP→insumo en `CRITICOS_SAP_A_INSUMO` (BOM) y `FAMILIA_A_INSUMO` (políticas), ambos en `scripts/build_index.py`.
 - **Búsqueda semántica**: `engine/retrieval.py`.
 - Cambiar el PDF, la BOM o `CHUNK_SIZE`/modelo de embeddings requiere re-indexar: `python scripts/build_index.py`.
@@ -103,6 +105,14 @@ En particular `SPEC_asistente_compras.md` (brief completo) y
 - **Saludos** (regla 9 de `engine/prompts.py`): un "hola" solo se responde
   con un saludo breve + "¿qué insumo te gustaría controlar hoy?", nombrando
   los insumos críticos de STOCK ACTUAL; saludo + pregunta → responde la pregunta.
+- **Prioridades vía tool** (`evaluar_prioridades_compra`): corrige un bug real
+  donde el modelo restaba ROP − stock, lo llamaba "cantidad necesaria" y
+  respondía "¿alcanza? Sí" para insumos bajo el punto de pedido. Orden: los
+  que requieren pedido, por margen (días de cobertura − lead time). No
+  considera pedidos en tránsito (no hay ese dato).
+- Tablas de las respuestas: en celular se muestran como tarjetas (una por
+  fila, cada celda rotulada con su encabezado vía `rehypeRotularCeldas` en
+  `MessageBubble.tsx`); en desktop, tabla que parte el texto.
 - Chat con render de markdown (`react-markdown` + `remark-gfm` en
   `MessageBubble.tsx`) — el modelo ya devolvía negrita/listas, ahora se ven.
 - **Cálculo de necesidad de insumos vía function calling** (`engine/tools.py`):
