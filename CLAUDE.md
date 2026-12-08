@@ -100,6 +100,9 @@ En particular `SPEC_asistente_compras.md` (brief completo) y
   claro y botón Reintentar en el chat. Probado con 100 consultas simultáneas
   contra un OpenAI simulado con 25 % de 429: 99 OK. Sin límite por IP (decisión
   explícita).
+- **Saludos** (regla 9 de `engine/prompts.py`): un "hola" solo se responde
+  con un saludo breve + "¿qué insumo te gustaría controlar hoy?", nombrando
+  los insumos críticos de STOCK ACTUAL; saludo + pregunta → responde la pregunta.
 - Chat con render de markdown (`react-markdown` + `remark-gfm` en
   `MessageBubble.tsx`) — el modelo ya devolvía negrita/listas, ahora se ven.
 - **Cálculo de necesidad de insumos vía function calling** (`engine/tools.py`):

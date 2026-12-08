@@ -70,3 +70,13 @@ def test_user_prompt_combina_contexto_y_pregunta():
     assert "CTX-DE-PRUEBA" in up
     assert "¿Cuál es el lead time?" in up
     assert up.index("CTX-DE-PRUEBA") < up.index("¿Cuál es el lead time?")
+
+
+def test_system_prompt_responde_saludos_preguntando_que_insumo_controlar():
+    """Un "hola" solo no debe caer en "No tengo esa información disponible":
+    saluda y pregunta qué insumo crítico controlar, nombrando los del contexto."""
+    sp = prompts.SYSTEM_PROMPT
+    assert "solo un saludo" in sp
+    assert "qué insumo le gustaría controlar hoy" in sp
+    assert "STOCK ACTUAL" in sp
+    assert "Un saludo no es un dato pedido" in sp
